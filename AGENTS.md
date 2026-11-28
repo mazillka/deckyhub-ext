@@ -13,3 +13,7 @@ From `extension/`, run `npm ci` and `npm run build-all`: it type-checks (`npm ru
 Releases follow `release-extension`: same `version` in `extension/manifest.json` and `extension/package.json`, merged to `main`, then the tag `vX.Y.Z`. Never merge a PR without the user's OK.  After the release is built, `.github/workflows/stores.yml` publishes it to the Chrome, Firefox and Edge stores whose secrets are set (listed at the top of that file); Opera is a manual upload.
 
 Keep the extension's permissions and network access as narrow as its features require. Do not claim scan results prove safety, or describe missing reports as clean. Registry data is untrusted: build DOM with text nodes and validate anything used in a URL.
+
+## User choice
+
+**The user decides** (the [user-choice skill](.agents/skills/user-choice/SKILL.md)): checks report signs, never verdicts, and every install or update says what, from where and at what risk. Follow it before changing badges, warnings, checks, confirmations or update sources.

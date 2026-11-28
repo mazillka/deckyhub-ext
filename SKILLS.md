@@ -4,6 +4,7 @@ Project skills live in `.agents/skills/`. Read the one that fits the task.
 
 | Skill | Use it when |
 | --- | --- |
+| [`user-choice`](.agents/skills/user-choice/SKILL.md) | Changing anything a user reads or confirms before installing or updating: badges, warnings, checks, confirmations, update sources. |
 | [extension-development](.agents/skills/extension-development/SKILL.md) | changing extension code, the manifest, the build or the GitHub page integration |
 | [registry-data](.agents/skills/registry-data/SKILL.md) | changing how registry data is fetched, cached or interpreted |
 | [badge-parity](.agents/skills/badge-parity/SKILL.md) | adding or rewording a badge, warning or scan label |
