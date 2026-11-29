@@ -235,3 +235,15 @@ test('reads an entry from the checked-out registry', { skip: !process.env.DECKYH
     assert.equal(answer.app?.id, entry.id);
   } finally { files['main/registry/apps.json'] = original; }
 });
+
+test('stats shaped as an array is refused as unavailable, not read as "nothing found"', async () => {
+  const original = files['release-index/stats.json'];
+  files['release-index/stats.json'] = { plugins: [] };
+  try {
+    const answer = await lookup('owner/one');
+    assert.deepEqual(answer.unavailable, ['audit data']);
+    assert.equal(store.deckyhub_stats, undefined);
+  } finally {
+    files['release-index/stats.json'] = original;
+  }
+});
