@@ -44,6 +44,17 @@ function rootBadge(add: AddBadge, stats: Stats) {
 // The New project badge, as the app and the site decide it: a repository under 30 days old.
 const isNewProject = (created: unknown) => typeof created === 'string' && Date.now() - Date.parse(created) < 30 * 24 * 60 * 60 * 1000;
 
+// How the plugin updates itself, in the app's and the site's words. A method not known here says nothing.
+function selfUpdateBadge(add: AddBadge, stats: Stats) {
+  const hint = stats.selfUpdate === 'own'
+    ? (stats.root === true
+      ? "A check found signs in the source code that the plugin can download and replace its own code without Decky Loader's installer, and it asks to run as root: code it downloads that way could do anything on your device. This doesn't prove how it behaves, and the check can miss such code."
+      : "A check found signs in the source code that the plugin can download and replace its own code without Decky Loader's installer. This doesn't prove how it behaves, and the check can miss such code. Scans and warnings cover only the release they looked at.")
+    : stats.selfUpdate === 'decky' ? "A check found signs in the source code that the plugin can hand a new release of itself to Decky Loader's installer. This doesn't prove how it behaves, and the check can miss such code. Scans and warnings cover only the release they looked at." : undefined;
+  const places = Array.isArray(stats.selfUpdateSigns) ? stats.selfUpdateSigns.join(', ') : '';
+  if (hint) add('Self-update signs', 'warning', hint, places ? ` Matched at: ${places} (default branch).` : '');
+}
+
 // Background facts about the repository: new project, fork, Decky store, Rust, AI. Release pages show none.
 function backgroundBadges(add: AddBadge, stats: Stats) {
   if (isNewProject(stats.created)) add('New project', 'unknown', "This plugin's GitHub repository was created less than 30 days ago. That says nothing about its quality or safety.");
@@ -126,6 +137,7 @@ export function badgeList(data: Lookup, { all = false, fields = [], scans = [] }
   auditBadges(add, stats, fields);
   for (const found of scans) notInSourceBadge(add, data, found.record, stats);
   rootBadge(add, stats);
+  selfUpdateBadge(add, stats);
   // What a pre-release is, for the release it describes: the repo page lists the latest of both channels.
   if (!all && scans.some(({ pre }) => pre)) add('Pre-release', 'warning', 'This is a pre-release, so it may be unfinished or buggy. DeckyHub installs it only if you choose its Pre-release channel.');
   if (all) backgroundBadges(add, stats);
