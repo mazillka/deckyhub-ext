@@ -1,4 +1,4 @@
-import type { Lookup, ScanRecord, Stats, Verdict } from '../types';
+import { storeOnly, type Lookup, type ScanRecord, type Stats, type Verdict } from '../types.ts';
 import { el, newTabLink } from './dom.ts';
 import { externalCounts, type Found } from './scans.ts';
 
@@ -127,8 +127,8 @@ export function badgeList(data: Lookup, { all = false, fields = [], scans = [] }
     items.append(item);
   };
   const stats: Stats = data.stats || {};
-  // Store-only entries (registry `store: true`) carry no other badge: nothing here is installed from GitHub.
-  if (data.app?.store === true) {
+  // Store-only entries carry no other badge: nothing here is installed from GitHub.
+  if (storeOnly(data.app)) {
     if (all && stats.store) add('In Decky store', 'unknown', STORE_NOTE);
     return items.childNodes.length ? items : null;
   }
