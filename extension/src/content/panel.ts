@@ -164,19 +164,25 @@ function suggestionPanel(repo: string, startCollapsed: boolean) {
   return panel;
 }
 
-// A block under each release card of the Releases list.
+// A block under each release card of the Releases list. Returns whether any block was attached.
 function addToReleaseCards(target: Element, data: Lookup, startCollapsed: boolean) {
   const seen = new Set<Element>();
-  for (const link of target.querySelectorAll('a[href*="/releases/tag/"]')) {
+  const links = target.querySelectorAll('a[href*="/releases/tag/"]');
+  for (const link of links) {
     const card = link.closest('.Box-body');
     const tag = decodeURIComponent((link.getAttribute('href') || '').split('/releases/tag/')[1] || '');
     if (!card || seen.has(card)) continue;
     seen.add(card);
     card.append(releaseBlock(data, tag, startCollapsed));
   }
+  // links.length > 0 and seen empty means every link's .Box-body lookup missed: GitHub's markup
+  // changed and this feature silently stopped drawing any panel, worth a signal in the console.
+  if (links.length > 0 && seen.size === 0) console.warn('DeckyHub: found release links but no .Box-body card to attach to');
+  return seen.size > 0;
 }
 
-// Draws the panels for what the registry answered. True when it drew (or looked for) them, false when this page has none.
+// Draws the panels for what the registry answered. True when it drew one, false when this page has none to
+// show (no app and no suggestion, no target, or - the Releases list - no card it could attach to).
 export function render(data: Lookup, tag: string, list: boolean, startCollapsed: boolean, repo = '') {
   clearPanels();
   if (!data?.catalogAvailable) return false;
@@ -188,8 +194,8 @@ export function render(data: Lookup, tag: string, list: boolean, startCollapsed:
     if (suggestion) target.prepend(suggestion);
     return !!suggestion;
   }
-  if (list) addToReleaseCards(target, data, startCollapsed);
-  else if (tag) (target.querySelector('.Box-body') || target).append(releaseBlock(data, tag, startCollapsed));
+  if (list) return addToReleaseCards(target, data, startCollapsed);
+  if (tag) (target.querySelector('.Box-body') || target).append(releaseBlock(data, tag, startCollapsed));
   else target.prepend(repositoryPanel(data, startCollapsed));
   return true;
 }

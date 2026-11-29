@@ -230,6 +230,20 @@ test('the releases list gets one block per release card, once each', async () =>
   assert.equal(document.querySelectorAll('.Box-body .dh-panel').length, 2);
 });
 
+test('a releases list whose cards GitHub stopped marking with .Box-body warns instead of failing silently', async () => {
+  const html = '<main><a href="/o/r/releases/tag/v1.0">v1.0</a></main>';
+  const warnings: unknown[] = [];
+  const warn = console.warn;
+  console.warn = (...args: unknown[]) => void warnings.push(args);
+  try {
+    const document = await open('/o/r/releases', lookup({ scans }), { html });
+    assert.equal(document.querySelectorAll('.dh-panel').length, 0);
+    assert.ok(warnings.length >= 1);
+  } finally {
+    console.warn = warn;
+  }
+});
+
 test('VirusTotal and MetaDefender reports that do not add up are not trusted', async () => {
   const odd = { [SHA]: { virusTotal: { state: 'complete', stats: { malicious: -1, suspicious: 0, harmless: 1, undetected: 1 } }, metaDefender: { state: 'complete', flagged: 9, total: 3 } } };
   const document = await open('/o/r/releases/tag/v1.0', lookup({ scans, external: odd, virusTotalAvailable: true, metaDefenderAvailable: true }), { html: '<main><div class="Box-body"></div></main>' });
