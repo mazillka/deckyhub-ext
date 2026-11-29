@@ -83,6 +83,13 @@ test('the YouTube link is a search for the encoded plugin name, also for a store
   assert.equal(link?.textContent, 'Search YouTube ↗');
 });
 
+test('a store entry that allows GitHub keeps its panel and says the store is the default', async () => {
+  const document = await open('/o/r', lookup({ app: { ...app, store: true, githubUpdates: true } }));
+  assert.match(document.body.textContent!, /updates it from there by default/);
+  assert.doesNotMatch(document.body.textContent!, /Install it from Decky Loader’s Store/);
+  assert.ok(document.querySelector('.dh-install-link'));
+});
+
 test('an id that could break out of a URL gets no links at all', async () => {
   for (const id of ['../x', 'a b', 'A', '-x', 'x?y=1', undefined]) {
     const document = await open('/o/r', lookup({ app: { ...app, id } }));
