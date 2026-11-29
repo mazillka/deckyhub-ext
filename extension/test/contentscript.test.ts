@@ -90,6 +90,17 @@ test('a store entry that allows GitHub keeps its panel and says the store is the
   assert.ok(document.querySelector('.dh-install-link'));
 });
 
+test('a deprecated plugin says why, links where to read it and names the replacement, store-only too', async () => {
+  const stats = { deprecated: 'registry', deprecatedUrl: 'https://example.test/why', replacedBy: 'someone/newer' };
+  for (const store of [false, true]) {
+    const document = await open('/o/r', lookup({ app: { ...app, store }, stats }));
+    assert.match(document.body.textContent!, /Deprecated/);
+    assert.match(document.body.textContent!, /isn't a statement by its author/);
+    assert.match(document.body.textContent!, /Named replacement: someone\/newer\./);
+    assert.ok([...document.querySelectorAll('a')].some((link) => link.href === 'https://example.test/why'));
+  }
+});
+
 test('an id that could break out of a URL gets no links at all', async () => {
   for (const id of ['../x', 'a b', 'A', '-x', 'x?y=1', undefined]) {
     const document = await open('/o/r', lookup({ app: { ...app, id } }));
