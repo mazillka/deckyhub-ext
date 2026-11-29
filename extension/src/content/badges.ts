@@ -55,6 +55,23 @@ function selfUpdateBadge(add: AddBadge, stats: Stats) {
   if (hint) add('Self-update signs', 'warning', hint, places ? ` Matched at: ${places} (default branch).` : '');
 }
 
+// Why the registry marks a plugin Deprecated, in the app's and the site's words. A reason not known here says nothing.
+const DEPRECATED_HINTS: Record<string, string> = {
+  archived: 'The repository is archived on GitHub, so it takes no changes.',
+  author: 'Its author says it is deprecated or no longer maintained.',
+  registry: "DeckyHub's registry maintainers marked it as deprecated. That isn't a statement by its author."
+};
+
+export function deprecatedBadge(add: AddBadge, stats: Stats) {
+  const hint = typeof stats.deprecated === 'string' ? DEPRECATED_HINTS[stats.deprecated] : undefined;
+  if (!hint) return;
+  const more: (string | Node)[] = [];
+  const url = typeof stats.deprecatedUrl === 'string' && stats.deprecatedUrl.startsWith('https://') ? stats.deprecatedUrl : '';
+  if (url) more.push(' ', newTabLink('Read it here ↗', url));
+  if (typeof stats.replacedBy === 'string') more.push(` Named replacement: ${stats.replacedBy}.`);
+  add('Deprecated', 'warning', hint, ...more);
+}
+
 // Background facts about the repository: new project, fork, Decky store, Rust, AI. Release pages show none.
 function backgroundBadges(add: AddBadge, stats: Stats) {
   if (isNewProject(stats.created)) add('New project', 'unknown', "This plugin's GitHub repository was created less than 30 days ago. That says nothing about its quality or safety.");
@@ -129,6 +146,7 @@ export function badgeList(data: Lookup, { all = false, fields = [], scans = [] }
   const stats: Stats = data.stats || {};
   // Store-only entries carry no other badge: nothing here is installed from GitHub.
   if (storeOnly(data.app)) {
+    deprecatedBadge(add, stats);
     if (all && stats.store) add('In Decky store', 'unknown', STORE_NOTE);
     return items.childNodes.length ? items : null;
   }
@@ -138,6 +156,7 @@ export function badgeList(data: Lookup, { all = false, fields = [], scans = [] }
   for (const found of scans) notInSourceBadge(add, data, found.record, stats);
   rootBadge(add, stats);
   selfUpdateBadge(add, stats);
+  deprecatedBadge(add, stats);
   // What a pre-release is, for the release it describes: the repo page lists the latest of both channels.
   if (!all && scans.some(({ pre }) => pre)) add('Pre-release', 'warning', 'This is a pre-release, so it may be unfinished or buggy. DeckyHub installs it only if you choose its Pre-release channel.');
   if (all) backgroundBadges(add, stats);

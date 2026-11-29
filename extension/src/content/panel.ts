@@ -9,6 +9,11 @@ import { looksLikeDeckyPlugin, suggestionLink } from './suggest.ts';
 const ID = 'deckyhub-security-panel';
 const STORE_NOTICE = 'This plugin is available through the Decky Store. Install it from Decky Loader’s Store. DeckyHub does not scan the store version.';
 const STORE_DEFAULT_NOTICE = 'The Decky Store lists this plugin, so DeckyHub updates it from there by default and installs nothing for it unless you choose GitHub for an installed copy. What this panel says about releases and checks is about GitHub, not the store version.';
+// A store-only plugin's badges: only what isn't about a GitHub release (Deprecated).
+const storeOnlyFacts = (block: HTMLElement, data: Lookup) => {
+  const items = badgeList(data, {});
+  if (items) block.append(items);
+};
 // For an entry the store lists that still allows GitHub: store only has its own notice instead.
 const storeDefault = (block: HTMLElement, app?: App | null) => { if (app?.store === true && !storeOnly(app)) block.append(el('p', STORE_DEFAULT_NOTICE, 'dh-notice')); };
 const AUDIT_FOOTNOTE = 'Audit findings indicate potential concerns and are not proof of harm.';
@@ -91,6 +96,7 @@ function releaseBlock(data: Lookup, tag: string, startCollapsed: boolean) {
   panelHead(block, data.app?.name || '', siteLinks(data, tag), startCollapsed);
   if (storeOnly(data.app)) {
     block.append(el('p', STORE_NOTICE, 'dh-notice'));
+    storeOnlyFacts(block, data);
     return block;
   }
   // Audit warnings are kept per channel; they belong to the release that channel's scan names.
@@ -133,6 +139,7 @@ function repositoryPanel(data: Lookup, startCollapsed: boolean) {
   const more = moreFromAuthor(data, location.pathname.split('/').filter(Boolean)[0]);
   if (storeOnly(app)) {
     panel.append(el('p', STORE_NOTICE, 'dh-notice'));
+    storeOnlyFacts(panel, data);
     if (more) panel.append(more);
     return panel;
   }
