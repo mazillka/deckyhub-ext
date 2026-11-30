@@ -1,4 +1,4 @@
-import type { Lookup } from '../types';
+import { storeOnly, type Lookup, type App } from '../types.ts';
 import { badgeList, fieldsFor } from './badges.ts';
 import { SLUG, el, newTabLink } from './dom.ts';
 import { recordFor, scanBlock, type Found } from './scans.ts';
@@ -8,6 +8,14 @@ import { looksLikeDeckyPlugin, suggestionLink } from './suggest.ts';
 
 const ID = 'deckyhub-security-panel';
 const STORE_NOTICE = 'This plugin is available through the Decky Store. Install it from Decky Loader’s Store. DeckyHub does not scan the store version.';
+const STORE_DEFAULT_NOTICE = 'The Decky Store lists this plugin, so DeckyHub updates it from there by default and installs nothing for it unless you choose GitHub for an installed copy. What this panel says about releases and checks is about GitHub, not the store version.';
+// A store-only plugin's badges: only what isn't about a GitHub release (Deprecated).
+const storeOnlyFacts = (block: HTMLElement, data: Lookup) => {
+  const items = badgeList(data, {});
+  if (items) block.append(items);
+};
+// For an entry the store lists that still allows GitHub: store only has its own notice instead.
+const storeDefault = (block: HTMLElement, app?: App | null) => { if (app?.store === true && !storeOnly(app)) block.append(el('p', STORE_DEFAULT_NOTICE, 'dh-notice')); };
 const AUDIT_FOOTNOTE = 'Audit findings indicate potential concerns and are not proof of harm.';
 
 export const clearPanels = () => document.querySelectorAll('.dh-panel').forEach(node => node.remove());
@@ -45,7 +53,7 @@ function siteLinks(data: Lookup, tag?: string) {
   const installPage = `https://deckyhub.com/develop/plugins/${encodeURIComponent(id)}.html`;
   const actions = el('div', '', 'dh-actions');
   actions.append(newTabLink('View on DeckyHub ↗', `${page}${tag ? `#v-${encodeURIComponent(tag)}` : ''}`, 'dh-site-link'));
-  if (data.app?.store !== true) {
+  if (!storeOnly(data.app)) {
     actions.append(newTabLink('Send to device (experimental) ↗', `${installPage}${tag ? `?tag=${encodeURIComponent(tag)}` : ''}#remote-install`, 'dh-install-link'));
   }
   // A search, not a link to a review: what it finds may be unrelated or nothing.
@@ -86,11 +94,13 @@ function panelHead(panel: Element, title: string, actions: Element | null, start
 function releaseBlock(data: Lookup, tag: string, startCollapsed: boolean) {
   const block = el('section', '', 'dh-panel');
   panelHead(block, data.app?.name || '', siteLinks(data, tag), startCollapsed);
-  if (data.app?.store === true) {
+  if (storeOnly(data.app)) {
     block.append(el('p', STORE_NOTICE, 'dh-notice'));
+    storeOnlyFacts(block, data);
     return block;
   }
   // Audit warnings are kept per channel; they belong to the release that channel's scan names.
+  storeDefault(block, data.app);
   const found = recordFor(data, tag);
   const items = badgeList(data, { fields: fieldsFor(found?.channel), scans: found ? [found] : [] });
   if (items) block.append(el('h3', 'Safety information', 'dh-section-title'), items, el('p', AUDIT_FOOTNOTE, 'dh-footnote'));
@@ -127,11 +137,13 @@ function repositoryPanel(data: Lookup, startCollapsed: boolean) {
   panel.setAttribute('aria-label', 'DeckyHub security information');
   panelHead(panel, app.name, siteLinks(data), startCollapsed);
   const more = moreFromAuthor(data, location.pathname.split('/').filter(Boolean)[0]);
-  if (app.store === true) {
+  if (storeOnly(app)) {
     panel.append(el('p', STORE_NOTICE, 'dh-notice'));
+    storeOnlyFacts(panel, data);
     if (more) panel.append(more);
     return panel;
   }
+  storeDefault(panel, app);
   const notes = safetyInformation(data);
   if (notes) panel.append(notes);
   // No scan record at all must not read as all clear.
@@ -159,19 +171,25 @@ function suggestionPanel(repo: string, startCollapsed: boolean) {
   return panel;
 }
 
-// A block under each release card of the Releases list.
+// A block under each release card of the Releases list. Returns whether any block was attached.
 function addToReleaseCards(target: Element, data: Lookup, startCollapsed: boolean) {
   const seen = new Set<Element>();
-  for (const link of target.querySelectorAll('a[href*="/releases/tag/"]')) {
+  const links = target.querySelectorAll('a[href*="/releases/tag/"]');
+  for (const link of links) {
     const card = link.closest('.Box-body');
     const tag = decodeURIComponent((link.getAttribute('href') || '').split('/releases/tag/')[1] || '');
     if (!card || seen.has(card)) continue;
     seen.add(card);
     card.append(releaseBlock(data, tag, startCollapsed));
   }
+  // links.length > 0 and seen empty means every link's .Box-body lookup missed: GitHub's markup
+  // changed and this feature silently stopped drawing any panel, worth a signal in the console.
+  if (links.length > 0 && seen.size === 0) console.warn('DeckyHub: found release links but no .Box-body card to attach to');
+  return seen.size > 0;
 }
 
-// Draws the panels for what the registry answered. True when it drew (or looked for) them, false when this page has none.
+// Draws the panels for what the registry answered. True when it drew one, false when this page has none to
+// show (no app and no suggestion, no target, or - the Releases list - no card it could attach to).
 export function render(data: Lookup, tag: string, list: boolean, startCollapsed: boolean, repo = '') {
   clearPanels();
   if (!data?.catalogAvailable) return false;
@@ -183,8 +201,8 @@ export function render(data: Lookup, tag: string, list: boolean, startCollapsed:
     if (suggestion) target.prepend(suggestion);
     return !!suggestion;
   }
-  if (list) addToReleaseCards(target, data, startCollapsed);
-  else if (tag) (target.querySelector('.Box-body') || target).append(releaseBlock(data, tag, startCollapsed));
+  if (list) return addToReleaseCards(target, data, startCollapsed);
+  if (tag) (target.querySelector('.Box-body') || target).append(releaseBlock(data, tag, startCollapsed));
   else target.prepend(repositoryPanel(data, startCollapsed));
   return true;
 }

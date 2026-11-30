@@ -83,6 +83,24 @@ test('the YouTube link is a search for the encoded plugin name, also for a store
   assert.equal(link?.textContent, 'Search YouTube ↗');
 });
 
+test('a store entry that allows GitHub keeps its panel and says the store is the default', async () => {
+  const document = await open('/o/r', lookup({ app: { ...app, store: true, githubUpdates: true } }));
+  assert.match(document.body.textContent!, /updates it from there by default/);
+  assert.doesNotMatch(document.body.textContent!, /Install it from Decky Loader’s Store/);
+  assert.ok(document.querySelector('.dh-install-link'));
+});
+
+test('a deprecated plugin says why, links where to read it and names the replacement, store-only too', async () => {
+  const stats = { deprecated: 'registry', deprecatedUrl: 'https://example.test/why', replacedBy: 'someone/newer' };
+  for (const store of [false, true]) {
+    const document = await open('/o/r', lookup({ app: { ...app, store }, stats }));
+    assert.match(document.body.textContent!, /Deprecated/);
+    assert.match(document.body.textContent!, /isn't a statement by its author/);
+    assert.match(document.body.textContent!, /Named replacement: someone\/newer\./);
+    assert.ok([...document.querySelectorAll('a')].some((link) => link.href === 'https://example.test/why'));
+  }
+});
+
 test('an id that could break out of a URL gets no links at all', async () => {
   for (const id of ['../x', 'a b', 'A', '-x', 'x?y=1', undefined]) {
     const document = await open('/o/r', lookup({ app: { ...app, id } }));
@@ -155,9 +173,9 @@ test('the clean-scan caveat is left out under a found threat', async () => {
 
 test('findings come before root and the background facts', async () => {
   const found = { stable: { tag: 'v1.0', file: 'p.zip', sha256: SHA, clamav: { result: 'infected' } }, releases: [] };
-  const stats = { root: true, rust: true, warnings: ['obfuscated'] };
+  const stats = { root: true, rust: true, warnings: ['obfuscated'], created: new Date().toISOString(), selfUpdate: 'own' };
   const document = await open('/o/r', lookup({ scans: found, stats }));
-  assert.deepEqual(text(document, '.dh-warning-list .dh-badge'), ['Threat found', 'Hidden code', 'Runs as root', 'Rust']);
+  assert.deepEqual(text(document, '.dh-warning-list .dh-badge'), ['Threat found', 'Hidden code', 'Runs as root', 'Self-update signs', 'New project', 'Rust']);
 });
 
 test('the AI note links a GitHub commit instead of printing its address', async () => {
@@ -221,6 +239,20 @@ test('the releases list gets one block per release card, once each', async () =>
   const html = `<main>${['v1.0', 'v0.9'].map(tag => `<div class="Box-body"><a href="/o/r/releases/tag/${tag}">${tag}</a><a href="/o/r/releases/tag/${tag}">again</a></div>`).join('')}</main>`;
   const document = await open('/o/r/releases', lookup({ scans }), { html });
   assert.equal(document.querySelectorAll('.Box-body .dh-panel').length, 2);
+});
+
+test('a releases list whose cards GitHub stopped marking with .Box-body warns instead of failing silently', async () => {
+  const html = '<main><a href="/o/r/releases/tag/v1.0">v1.0</a></main>';
+  const warnings: unknown[] = [];
+  const warn = console.warn;
+  console.warn = (...args: unknown[]) => void warnings.push(args);
+  try {
+    const document = await open('/o/r/releases', lookup({ scans }), { html });
+    assert.equal(document.querySelectorAll('.dh-panel').length, 0);
+    assert.ok(warnings.length >= 1);
+  } finally {
+    console.warn = warn;
+  }
 });
 
 test('VirusTotal and MetaDefender reports that do not add up are not trusted', async () => {

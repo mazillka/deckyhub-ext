@@ -23,13 +23,15 @@ Safari isn't supported yet: it needs the extension wrapped in an Xcode app, whic
 
 | Page | What the extension adds |
 | --- | --- |
-| **Repository** | A panel with the plugin's name and safety badges: virus-scan result, audit warnings, runs as root, fork, in the Decky store, written in Rust, made with AI. It also links to the author's other plugins on DeckyHub. |
-| **Releases list** and **single release** | A block under each release: its virus-scan badge, audit warnings, root and pre-release badges, and its scan reports from ClamAV, YARA, VirusTotal and MetaDefender, with a VirusTotal lookup by file hash. |
+| **Repository** | A panel with the plugin's name and safety badges: virus-scan result, audit warnings, runs as root, self-update signs, deprecated, new project, fork, in the Decky store, written in Rust, made with AI. It also links to the author's other plugins on DeckyHub. |
+| **Releases list** and **single release** | A block under each release: its virus-scan badge, audit warnings, root, self-update signs, deprecated and pre-release badges, and its scan reports from ClamAV, YARA, VirusTotal and MetaDefender, with a VirusTotal lookup by file hash. |
 | **A repository DeckyHub doesn't list** | If it has a `plugin.json` at the root (so it looks like a Decky plugin), a panel says DeckyHub has no audit findings or virus scans for it, with a **Suggest it for DeckyHub** link. The link opens the registry's "Add a plugin" form with the repository filled in; you read it and submit it yourself. |
 
 Panels for listed plugins also link to the plugin's DeckyHub page, **Send to device (experimental)** and **Search YouTube** (a search for the plugin's name plus "Decky"; what it finds isn't checked). Links on a release open that exact version on DeckyHub.
 
 - **Scan badge:** **Nothing flagged** only when all four scanners have reported and none flagged the file. With fewer reports it reads **Not fully scanned** with the count, such as 2/4. **Threat found** means a scanner flagged it.
+- **New badges:** **Self-update signs** says a check of the source found signs the plugin can update itself, and where. **Deprecated** says who marked it, with a link and any named replacement. **New project** means the repository is under 30 days old. They inform and don't judge; a missing badge proves nothing, and the checks can be wrong.
+- **Decky Store plugins:** when the registry lets a store plugin also update from GitHub, the panel says the store is the default and that its release checks are about GitHub. A store-only plugin shows no release badges, only **Deprecated** when marked.
 - **Collapse:** every panel has a Collapse / Expand button, and the toolbar popup has a setting to start panels collapsed.
 - **Older releases:** the registry keeps reports for the newest releases of each plugin (three stable and three pre-releases). Others show that there is no scan report.
 

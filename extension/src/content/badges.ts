@@ -1,4 +1,4 @@
-import type { Lookup, ScanRecord, Stats, Verdict } from '../types';
+import { storeOnly, type Lookup, type ScanRecord, type Stats, type Verdict } from '../types.ts';
 import { el, newTabLink } from './dom.ts';
 import { externalCounts, type Found } from './scans.ts';
 
@@ -41,8 +41,40 @@ function rootBadge(add: AddBadge, stats: Stats) {
   if (stats.root === true) add('Runs as root', 'warning', 'The plugin backend runs with root privileges and can read or change system files and user data. Some plugins need this access.');
 }
 
-// Background facts about the repository: fork, Decky store, Rust, AI. Release pages show none.
+// The New project badge, as the app and the site decide it: a repository under 30 days old.
+const isNewProject = (created: unknown) => typeof created === 'string' && Date.now() - Date.parse(created) < 30 * 24 * 60 * 60 * 1000;
+
+// How the plugin updates itself, in the app's and the site's words. A method not known here says nothing.
+function selfUpdateBadge(add: AddBadge, stats: Stats) {
+  const hint = stats.selfUpdate === 'own'
+    ? (stats.root === true
+      ? "A check found signs in the source code that the plugin can download and replace its own code without Decky Loader's installer, and it asks to run as root: code it downloads that way could do anything on your device. This doesn't prove how it behaves, and the check can miss such code."
+      : "A check found signs in the source code that the plugin can download and replace its own code without Decky Loader's installer. This doesn't prove how it behaves, and the check can miss such code. Scans and warnings cover only the release they looked at.")
+    : stats.selfUpdate === 'decky' ? "A check found signs in the source code that the plugin can hand a new release of itself to Decky Loader's installer. This doesn't prove how it behaves, and the check can miss such code. Scans and warnings cover only the release they looked at." : undefined;
+  const places = Array.isArray(stats.selfUpdateSigns) ? stats.selfUpdateSigns.join(', ') : '';
+  if (hint) add('Self-update signs', 'warning', hint, places ? ` Matched at: ${places} (default branch).` : '');
+}
+
+// Why the registry marks a plugin Deprecated, in the app's and the site's words. A reason not known here says nothing.
+const DEPRECATED_HINTS: Record<string, string> = {
+  archived: 'The repository is archived on GitHub, so it takes no changes.',
+  author: 'Its author says it is deprecated or no longer maintained.',
+  registry: "DeckyHub's registry maintainers marked it as deprecated. That isn't a statement by its author."
+};
+
+export function deprecatedBadge(add: AddBadge, stats: Stats) {
+  const hint = typeof stats.deprecated === 'string' ? DEPRECATED_HINTS[stats.deprecated] : undefined;
+  if (!hint) return;
+  const more: (string | Node)[] = [];
+  const url = typeof stats.deprecatedUrl === 'string' && stats.deprecatedUrl.startsWith('https://') ? stats.deprecatedUrl : '';
+  if (url) more.push(' ', newTabLink('Read it here ↗', url));
+  if (typeof stats.replacedBy === 'string') more.push(` Named replacement: ${stats.replacedBy}.`);
+  add('Deprecated', 'warning', hint, ...more);
+}
+
+// Background facts about the repository: new project, fork, Decky store, Rust, AI. Release pages show none.
 function backgroundBadges(add: AddBadge, stats: Stats) {
+  if (isNewProject(stats.created)) add('New project', 'unknown', "This plugin's GitHub repository was created less than 30 days ago. That says nothing about its quality or safety.");
   if (typeof stats.fork === 'string') add('Fork', 'unknown', `A fork of ${stats.fork}: its code started as a copy of that project.`);
   if (stats.store) add('In Decky store', 'unknown', STORE_NOTE);
   if (stats.rust === true) add('Rust', 'unknown', 'Its repository has Rust code, so part of the plugin is written in Rust. That says nothing about its quality or safety.');
@@ -112,8 +144,9 @@ export function badgeList(data: Lookup, { all = false, fields = [], scans = [] }
     items.append(item);
   };
   const stats: Stats = data.stats || {};
-  // Store-only entries (registry `store: true`) carry no other badge: nothing here is installed from GitHub.
-  if (data.app?.store === true) {
+  // Store-only entries carry no other badge: nothing here is installed from GitHub.
+  if (storeOnly(data.app)) {
+    deprecatedBadge(add, stats);
     if (all && stats.store) add('In Decky store', 'unknown', STORE_NOTE);
     return items.childNodes.length ? items : null;
   }
@@ -122,6 +155,8 @@ export function badgeList(data: Lookup, { all = false, fields = [], scans = [] }
   auditBadges(add, stats, fields);
   for (const found of scans) notInSourceBadge(add, data, found.record, stats);
   rootBadge(add, stats);
+  selfUpdateBadge(add, stats);
+  deprecatedBadge(add, stats);
   // What a pre-release is, for the release it describes: the repo page lists the latest of both channels.
   if (!all && scans.some(({ pre }) => pre)) add('Pre-release', 'warning', 'This is a pre-release, so it may be unfinished or buggy. DeckyHub installs it only if you choose its Pre-release channel.');
   if (all) backgroundBadges(add, stats);
