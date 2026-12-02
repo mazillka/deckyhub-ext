@@ -178,6 +178,13 @@ test('findings come before root and the background facts', async () => {
   assert.deepEqual(text(document, '.dh-warning-list .dh-badge'), ['Threat found', 'Hidden code', 'Runs as root', 'Self-update signs', 'New project', 'Rust']);
 });
 
+test('funding links show, but only https ones', async () => {
+  const funding = [{ platform: 'KO_FI', url: 'https://ko-fi.com/x' }, { platform: 'BAD', url: 'javascript:alert(1)' }];
+  const document = await open('/o/r', lookup({ stats: { funding } }));
+  assert.deepEqual([...document.querySelectorAll('.dh-warning-list a')].map(a => (a as HTMLAnchorElement).href), ['https://ko-fi.com/x']);
+  assert.ok(text(document, '.dh-warning-list .dh-badge').includes('Funding'));
+});
+
 test('the AI note links a GitHub commit instead of printing its address', async () => {
   const ai = ['Commit author: Claude (https://github.com/a/b/commit/abc)', 'README: "<AI> (https://evil.example)"'];
   const document = await open('/o/r', lookup({ stats: { ai } }));
