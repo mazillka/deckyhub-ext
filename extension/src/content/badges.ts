@@ -78,6 +78,11 @@ function backgroundBadges(add: AddBadge, stats: Stats) {
   if (typeof stats.fork === 'string') add('Fork', 'unknown', `A fork of ${stats.fork}: its code started as a copy of that project.`);
   if (stats.store) add('In Decky store', 'unknown', STORE_NOTE);
   if (stats.rust === true) add('Rust', 'unknown', 'Its repository has Rust code, so part of the plugin is written in Rust. That says nothing about its quality or safety.');
+  // Registry data is untrusted: only https addresses become links.
+  const funding = (Array.isArray(stats.funding) ? stats.funding : []).filter(link => typeof link?.url === 'string' && link.url.startsWith('https://'));
+  if (funding.length) {
+    add('Funding', 'unknown', 'The author takes support (its FUNDING.yml): ', ...funding.flatMap((link, i) => [...(i ? [', '] : []), newTabLink(String(link.platform || 'link').replace(/_/g, ' ').toLowerCase(), link.url)]), '.');
+  }
   if (Array.isArray(stats.ai) && stats.ai.length) {
     add('AI', 'unknown', 'Its repository has instructions for AI coding assistants, or says it is made with AI (', ...aiEvidence(stats.ai), '). That says nothing about its quality or safety.');
   }
