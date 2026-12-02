@@ -9,7 +9,7 @@ description: Cut a Deckyhub extension release: bump the version, merge to main, 
 2. From `extension/`, run `npm ci && npm run build-all`. It must type-check and build both packages.
 3. Merge to `main` through a pull request. Never merge without the user's OK.
 4. Tag that commit `vX.Y.Z` (`vX.Y.Z-rc.N` for a pre-release) and push the tag. `release.yml` checks the tag against both versions, builds both packages, and attaches them with `SHA256SUMS.txt`.
-5. Replace the generated notes with plain-language ones: what people will notice (new badges, new pages covered), not file names.
+5. Replace the generated notes with plain-language ones: what people will notice (new badges, new pages covered), not file names. The rules are in the `release-notes` skill.
 
 If the user-visible behavior, permissions or data sources changed, update the README first (see its Privacy section). A new permission or host is a release note too.
 
