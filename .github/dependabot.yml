@@ -1,0 +1,18 @@
+version: 2
+updates:
+  # The workflows pin each action to a commit SHA; Dependabot moves the pin and its version comment.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    target-branch: develop
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /extension
+    schedule: { interval: weekly }
+    target-branch: develop
+    # TypeScript stays on 5.x: ts-loader does not run on TypeScript 7 (AGENTS.md).
+    ignore:
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
