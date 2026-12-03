@@ -113,6 +113,10 @@ function channelSection(data: Lookup, { record, pre }: Found) {
   const ext = externalOf(data, record);
   virusTotal(section, ext?.virusTotal, data.virusTotalAvailable);
   metaDefender(section, ext?.metaDefender, data.metaDefenderAvailable);
+  const source = record.audit?.source;
+  if (source && source.result !== 'complete' && typeof source.reason === 'string' && source.reason) {
+    section.append(el('p', `Source comparison did not finish: ${source.reason.slice(0, 200)}. DeckyHub's own audit says nothing about whether this ZIP matches its source.`, 'dh-detail'));
+  }
   if (SHA256.test(record.sha256 || '')) {
     section.append(newTabLink('Look up SHA-256 on VirusTotal ↗', `https://www.virustotal.com/gui/file/${record.sha256}`));
   }

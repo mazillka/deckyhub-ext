@@ -163,6 +163,15 @@ test('a source mismatch is a very-high-risk badge naming the files, unless the a
   assert.equal(text(document, '.dh-warning-list .dh-badge').filter(badge => badge!.includes('Very high risk')).length, 1);
 });
 
+test('a source comparison that did not finish says why on the release page', async () => {
+  const unfinished = { ...scans, stable: { ...scans.stable, audit: { source: { result: 'error', reason: 'source comparison unavailable: source archive exceeds size limit', findings: [] } } } };
+  const html = '<main><div class="Box-body"></div></main>';
+  let document = await open('/o/r/releases/tag/v1.0', lookup({ scans: unfinished, stats: {} }), { html });
+  assert.match(document.querySelector('.dh-panel')!.textContent!, /Source comparison did not finish: source comparison unavailable: source archive exceeds size limit/);
+  document = await open('/o/r/releases/tag/v1.0', lookup({ scans, stats: {} }), { html });
+  assert.doesNotMatch(document.querySelector('.dh-panel')!.textContent!, /Source comparison did not finish/);
+});
+
 test('the clean-scan caveat is left out under a found threat', async () => {
   for (const [result, said] of [['clean', true], ['infected', false]] as const) {
     const found = { stable: { tag: 'v1.0', file: 'p.zip', sha256: SHA, clamav: { result } }, releases: [] };
