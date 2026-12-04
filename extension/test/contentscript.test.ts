@@ -163,6 +163,15 @@ test('a source mismatch is a very-high-risk badge naming the files, unless the a
   assert.equal(text(document, '.dh-warning-list .dh-badge').filter(badge => badge!.includes('Very high risk')).length, 1);
 });
 
+test('a source comparison that did not finish says why on the release page', async () => {
+  const unfinished = { ...scans, stable: { ...scans.stable, audit: { source: { result: 'error', reason: 'source comparison unavailable: source archive exceeds size limit', findings: [] } } } };
+  const html = '<main><div class="Box-body"></div></main>';
+  let document = await open('/o/r/releases/tag/v1.0', lookup({ scans: unfinished, stats: {} }), { html });
+  assert.match(document.querySelector('.dh-panel')!.textContent!, /Source comparison did not finish: source comparison unavailable: source archive exceeds size limit/);
+  document = await open('/o/r/releases/tag/v1.0', lookup({ scans, stats: {} }), { html });
+  assert.doesNotMatch(document.querySelector('.dh-panel')!.textContent!, /Source comparison did not finish/);
+});
+
 test('the clean-scan caveat is left out under a found threat', async () => {
   for (const [result, said] of [['clean', true], ['infected', false]] as const) {
     const found = { stable: { tag: 'v1.0', file: 'p.zip', sha256: SHA, clamav: { result } }, releases: [] };
@@ -176,6 +185,13 @@ test('findings come before root and the background facts', async () => {
   const stats = { root: true, rust: true, warnings: ['obfuscated'], created: new Date().toISOString(), selfUpdate: 'own' };
   const document = await open('/o/r', lookup({ scans: found, stats }));
   assert.deepEqual(text(document, '.dh-warning-list .dh-badge'), ['Threat found', 'Hidden code', 'Runs as root', 'Self-update signs', 'New project', 'Rust']);
+});
+
+test('funding links show, but only https ones', async () => {
+  const funding = [{ platform: 'KO_FI', url: 'https://ko-fi.com/x' }, { platform: 'BAD', url: 'javascript:alert(1)' }];
+  const document = await open('/o/r', lookup({ stats: { funding } }));
+  assert.deepEqual([...document.querySelectorAll('.dh-warning-list a')].map(a => (a as HTMLAnchorElement).href), ['https://ko-fi.com/x']);
+  assert.ok(text(document, '.dh-warning-list .dh-badge').includes('Funding'));
 });
 
 test('the AI note links a GitHub commit instead of printing its address', async () => {
