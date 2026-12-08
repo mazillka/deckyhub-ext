@@ -172,6 +172,19 @@ test('a source comparison that did not finish says why on the release page', asy
   assert.doesNotMatch(document.querySelector('.dh-panel')!.textContent!, /Source comparison did not finish/);
 });
 
+test('the release page says what the code names, and what the registry has not checked yet', async () => {
+  const html = '<main><div class="Box-body"></div></main>';
+  const audit = { hosts: ['api.steamgriddb.com'], outside: [], provenance: { result: 'verified', workflow: '.github/workflows/release.yml', ref: 'refs/tags/v1.0' } };
+  let document = await open('/o/r/releases/tag/v1.0', lookup({ scans: { ...scans, stable: { ...scans.stable, audit } }, stats: {} }), { html });
+  let panel = document.querySelector('.dh-panel')!.textContent!;
+  assert.match(panel, /Build attestation: Signed by GitHub: built by \.github\/workflows\/release\.yml from refs\/tags\/v1\.0\./);
+  assert.match(panel, /Internet addresses in the code: api\.steamgriddb\.com /);
+  assert.match(panel, /Paths outside Decky's folders: None found\./);
+  document = await open('/o/r/releases/tag/v1.0', lookup({ scans: { ...scans, stable: { ...scans.stable, audit: { source: { findings: [] } } } }, stats: {} }), { html });
+  panel = document.querySelector('.dh-panel')!.textContent!;
+  assert.equal(panel.match(/Not checked yet\./g)?.length, 3, 'an older report never reads as none found');
+});
+
 test('the clean-scan caveat is left out under a found threat', async () => {
   for (const [result, said] of [['clean', true], ['infected', false]] as const) {
     const found = { stable: { tag: 'v1.0', file: 'p.zip', sha256: SHA, clamav: { result } }, releases: [] };

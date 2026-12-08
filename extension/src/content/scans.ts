@@ -104,6 +104,30 @@ function metaDefender(parent: Element, report: MetaDefenderReport | null | undef
   parent.append(row);
 }
 
+const names = (list: unknown) => (Array.isArray(list) && list.every((item) => typeof item === 'string') ? list as string[] : null);
+
+// What the registry's own audit says the code names: the build attestation, hosts and outside paths, in the app's and
+// the site's words. A part the registry hasn't checked yet says so; it never reads as none found.
+function codeFacts(parent: Element, audit: ScanRecord['audit']) {
+  if (!audit) return;
+  const part = el('div', '', 'dh-code-facts');
+  part.append(el('h4', 'What the code names'));
+  const provenance = audit.provenance;
+  const built = !provenance ? 'Not checked yet.'
+    : provenance.result === 'verified' ? `Signed by GitHub: built by ${provenance.workflow || '?'} from ${provenance.ref || '?'}.`
+      : provenance.result === 'none' ? "None published. Most authors don't publish one; this doesn't mean the ZIP was changed."
+        : "Couldn't be checked.";
+  part.append(el('p', `Build attestation: ${built} It says which workflow built this ZIP, not what its code does.`, 'dh-detail'));
+  for (const [label, list, note] of [
+    ['Internet addresses in the code', names(audit.hosts), 'Named in the plugin’s own code: it may never contact them, and may contact others.'],
+    ["Paths outside Decky's folders", names(audit.outside), "Named in the code; it may not write there. Decky Loader doesn't remove files there with the plugin."]
+  ] as const) {
+    const shown = !list ? 'Not checked yet.' : list.length ? list.slice(0, 20).join(', ') + (list.length > 20 ? ` and ${list.length - 20} more` : '') : 'None found.';
+    part.append(el('p', `${label}: ${shown} ${note}`, 'dh-detail'));
+  }
+  parent.append(part);
+}
+
 function channelSection(data: Lookup, { record, pre }: Found) {
   const section = el('div', '', 'dh-channel');
   section.append(el('h3', `${pre ? 'Pre-release' : 'Stable'} · ${record.tag || 'Unknown release'}`, 'dh-release'));
@@ -117,6 +141,7 @@ function channelSection(data: Lookup, { record, pre }: Found) {
   if (source && source.result !== 'complete' && typeof source.reason === 'string' && source.reason) {
     section.append(el('p', `Source comparison did not finish: ${source.reason.slice(0, 200)}. DeckyHub's own audit says nothing about whether this ZIP matches its source.`, 'dh-detail'));
   }
+  codeFacts(section, record.audit);
   if (SHA256.test(record.sha256 || '')) {
     section.append(newTabLink('Look up SHA-256 on VirusTotal ↗', `https://www.virustotal.com/gui/file/${record.sha256}`));
   }
