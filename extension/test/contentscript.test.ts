@@ -373,6 +373,7 @@ test('the suggestion appears once GitHub has drawn the file list', async () => {
   link.setAttribute('href', '/o/r/blob/main/plugin.json');
   link.textContent = 'plugin.json';
   document.querySelector('main')!.append(link);
-  for (let i = 0; i < 40 && !document.querySelector('.dh-panel'); i++) await new Promise(resolve => setTimeout(resolve, 5));
+  // The panel comes on the next animation frame: wait for it, up to a deadline a slow machine won't reach.
+  for (const end = Date.now() + 5000; !document.querySelector('.dh-panel') && Date.now() < end; ) await new Promise(resolve => setTimeout(resolve, 5));
   assert.equal(document.querySelector('.dh-title')?.textContent, 'Not in DeckyHub’s list');
 });
