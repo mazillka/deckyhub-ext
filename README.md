@@ -124,6 +124,15 @@ A tag `vX.Y.Z` on `main` builds a release, and [`stores.yml`](.github/workflows/
 - [deckyhub-site](https://github.com/mazillka/deckyhub-site): the website, [deckyhub.com](https://deckyhub.com/)
 - [deckyhub](https://github.com/mazillka/deckyhub): all the DeckyHub repositories in one clone
 
+## Thanks
+
+DeckyHub is built for [Decky Loader](https://github.com/SteamDeckHomebrew/decky-loader). Thank you to the [Decky Loader team](https://github.com/SteamDeckHomebrew) and its contributors for the plugin loader and the libraries that plugins are built with.
+
+Many listed plugins were found through two community catalogs. Thank you to their authors:
+
+- [Decky Extended Plugins](https://decky-extended-plugins.beallio.com/) by [beallio](https://github.com/beallio): a community catalog of the Decky store plus community plugins, with a [security audit](https://decky-extended-plugins.beallio.com/audit).
+- [Decky Plugins Explorer](https://safetzahirovic.github.io/decky-plugins-explorer/) by [SafetZahirovic](https://github.com/SafetZahirovic): a nightly crawl of every public GitHub repository with a Decky `plugin.json`.
+
 ## License
 
 Copyright © 2026 Andrii Shevchuk-Yuhanets ([mazillka](https://github.com/mazillka)).
