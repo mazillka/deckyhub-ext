@@ -50,7 +50,7 @@ function siteLinks(data: Lookup, tag?: string) {
   const id = data.app?.id;
   if (typeof id !== 'string' || !SLUG.test(id)) return null;
   const page = `https://deckyhub.com/plugins/${encodeURIComponent(id)}.html`;
-  const installPage = `https://deckyhub.com/develop/plugins/${encodeURIComponent(id)}.html`;
+  const installPage = `https://deckyhub.com/plugins/${encodeURIComponent(id)}.html`;
   const actions = el('div', '', 'dh-actions');
   actions.append(newTabLink('View on DeckyHub ↗', `${page}${tag ? `#v-${encodeURIComponent(tag)}` : ''}`, 'dh-site-link'));
   if (!storeOnly(data.app)) {

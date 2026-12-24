@@ -30,7 +30,8 @@ on:
 permissions:
   contents: read
 
-# Each store step runs even if an earlier one failed (always()), and the job still ends red so a failure is seen.
+# Each store step runs even if another store's failed, and the job still ends red so a failure is seen. The npm tools are
+# pinned to exact versions: they are handed the store's credentials, so a new version is a change to review here.
 jobs:
   stores:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
@@ -40,18 +41,11 @@ jobs:
       TAG: ${{ inputs.tag || github.event.workflow_run.head_branch }}
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      CWS_EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
-      CWS_CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
-      CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
-      CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
-      AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
-      AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
-      EDGE_PRODUCT_ID: ${{ secrets.EDGE_PRODUCT_ID }}
-      EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
-      EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
-      OPERA_PACKAGE_ID: ${{ secrets.OPERA_PACKAGE_ID }}
-      OPERA_SESSIONID: ${{ secrets.OPERA_SESSIONID }}
-      OPERA_CSRFTOKEN: ${{ secrets.OPERA_CSRFTOKEN }}
+      # Whether a store's secrets are set. The values themselves go only to that store's own step.
+      CHROME: ${{ secrets.CWS_EXTENSION_ID != '' && secrets.CWS_REFRESH_TOKEN != '' }}
+      FIREFOX: ${{ secrets.AMO_JWT_ISSUER != '' && secrets.AMO_JWT_SECRET != '' }}
+      EDGE: ${{ secrets.EDGE_PRODUCT_ID != '' && secrets.EDGE_API_KEY != '' }}
+      OPERA: ${{ secrets.OPERA_PACKAGE_ID != '' && secrets.OPERA_SESSIONID != '' }}
     steps:
       - name: Check the tag
         run: |
@@ -61,23 +55,27 @@ jobs:
           ref: ${{ env.TAG }}
           persist-credentials: false
       - name: Download the release packages
+        id: packages
         run: gh release download "$TAG" --pattern 'deckyhub-security-*.zip' --dir packages
       - name: Chrome Web Store
-        if: env.CWS_EXTENSION_ID != '' && env.CWS_REFRESH_TOKEN != ''
-        run: npx --yes chrome-webstore-upload-cli@3 upload --source packages/deckyhub-security-chromium-"$TAG".zip
+        if: env.CHROME == 'true'
+        run: npx --yes chrome-webstore-upload-cli@3.5.0 upload --source packages/deckyhub-security-chromium-"$TAG".zip
         env:
           EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
           CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
           CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
           REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
       - name: Firefox Add-ons
-        if: always() && env.AMO_JWT_ISSUER != '' && env.AMO_JWT_SECRET != ''
+        if: ${{ !cancelled() && steps.packages.outcome == 'success' && env.FIREFOX == 'true' }}
+        env:
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
         # AMO needs the source of a bundled add-on, so the repository at the tag goes along.
         run: |
           git archive --format=zip -o source.zip "$TAG"
           mkdir firefox && unzip -q packages/deckyhub-security-firefox-"$TAG".zip -d firefox
           set +e
-          npx --yes web-ext@8 sign --source-dir firefox --channel listed --approval-timeout 0 --upload-source-code source.zip \
+          npx --yes web-ext@8.10.0 sign --source-dir firefox --channel listed --approval-timeout 0 --upload-source-code source.zip \
             --api-key "$AMO_JWT_ISSUER" --api-secret "$AMO_JWT_SECRET" 2>&1 | tee "$RUNNER_TEMP/amo.log"
           status=${PIPESTATUS[0]}
           set -e
@@ -88,7 +86,11 @@ jobs:
           fi
           exit "$status"
       - name: Microsoft Edge Add-ons
-        if: always() && env.EDGE_PRODUCT_ID != '' && env.EDGE_API_KEY != ''
+        if: ${{ !cancelled() && steps.packages.outcome == 'success' && env.EDGE == 'true' }}
+        env:
+          EDGE_PRODUCT_ID: ${{ secrets.EDGE_PRODUCT_ID }}
+          EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
+          EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
         run: |
           api="https://api.addons.microsoftedge.microsoft.com/v1/products/$EDGE_PRODUCT_ID/submissions"
           auth=(-H "Authorization: ApiKey $EDGE_API_KEY" -H "X-ClientID: $EDGE_CLIENT_ID")
@@ -104,7 +106,11 @@ jobs:
           [[ "$status" == Succeeded ]] || { echo "Edge upload still $status" >&2; exit 1; }
           curl -fsS -X POST "${auth[@]}" -H "Content-Type: application/json" -d "{\"notes\":\"Release $TAG\"}" "$api" -o /dev/null
       - name: Opera Add-ons
-        if: always() && env.OPERA_PACKAGE_ID != '' && env.OPERA_SESSIONID != ''
+        if: ${{ !cancelled() && steps.packages.outcome == 'success' && env.OPERA == 'true' }}
+        env:
+          OPERA_PACKAGE_ID: ${{ secrets.OPERA_PACKAGE_ID }}
+          OPERA_SESSIONID: ${{ secrets.OPERA_SESSIONID }}
+          OPERA_CSRFTOKEN: ${{ secrets.OPERA_CSRFTOKEN }}
         # web-ext-deploy reads opera.env; it is written here from the secrets and never committed.
         run: |
           {
