@@ -23,7 +23,7 @@
     "jsdom": "^31.3.0",
     "ts-loader": "^9.6.2",
     "typescript": "^5.9.3",
-    "webpack": "^5.113.0",
+    "webpack": "^5.114.1",
     "webpack-cli": "^7.3.3",
     "zip-webpack-plugin": "^4.0.3"
   }
