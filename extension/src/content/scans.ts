@@ -153,6 +153,8 @@ export function scanBlock(data: Lookup, tag: string) {
   const box = el('div');
   const found = recordFor(data, tag);
   if (!found) {
+    // The panel's notice already says the scan data is unavailable: whether there is a report isn't known.
+    if (data.unavailable?.includes('scan data')) return box;
     box.append(el('p', 'No scan report for this release. The registry scans only the latest stable and pre-release ZIPs.', 'dh-muted'));
     return box;
   }

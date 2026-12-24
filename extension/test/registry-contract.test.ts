@@ -1,7 +1,7 @@
 // The registry's shared warning texts and cases (registry/warnings.json and contract-cases.json), which DeckyHub and
 // deckyhub.com are tested against too. DECKYHUB_REGISTRY is a checkout's registry/apps.json (CI sets it).
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { JSDOM } from 'jsdom';
@@ -9,8 +9,7 @@ import { badgeList, warnings as copy } from '../src/content/badges.ts';
 
 const folder = process.env.DECKYHUB_REGISTRY ? dirname(process.env.DECKYHUB_REGISTRY) : '';
 const read = (name: string) => JSON.parse(readFileSync(join(folder, name), 'utf8'));
-// shortcut: a registry branch without the files is skipped, make this a failure once they're on the registry's main.
-const skip = !(folder && existsSync(join(folder, 'warnings.json'))) && 'needs a registry checkout with warnings.json';
+const skip = !folder && 'set DECKYHUB_REGISTRY to a registry/apps.json';
 const SHA = 'a'.repeat(64);
 
 (globalThis as any).document = new JSDOM('<!doctype html><body></body>').window.document;
