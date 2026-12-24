@@ -72,7 +72,7 @@ test('links to DeckyHub use the plugin id, encoded', async () => {
   const document = await open('/o/r', lookup());
   assert.equal(document.querySelector<HTMLAnchorElement>('.dh-site-link')?.href, 'https://deckyhub.com/plugins/my-plugin.html');
   const link = document.querySelector<HTMLAnchorElement>('.dh-install-link');
-  assert.equal(link?.href, 'https://deckyhub.com/develop/plugins/my-plugin.html#remote-install');
+  assert.equal(link?.href, 'https://deckyhub.com/plugins/my-plugin.html#remote-install');
   assert.equal(link?.rel, 'noopener noreferrer');
 });
 
@@ -253,6 +253,10 @@ test('an unsafe MetaDefender id gets no link', async () => {
 test('a release with no scan report says so', async () => {
   const document = await open('/o/r/releases/tag/v9', lookup({ scans }), { html: '<main><div class="Box-body"></div></main>' });
   assert.match(document.querySelector('.dh-panel')!.textContent!, /No scan report for this release/);
+  // When the scan data failed to load, whether there is a report isn't known.
+  const unknown = await open('/o/r/releases/tag/v9', lookup({ unavailable: ['scan data'] }), { html: '<main><div class="Box-body"></div></main>' });
+  assert.match(unknown.querySelector('.dh-panel')!.textContent!, /Unavailable: scan data/);
+  assert.doesNotMatch(unknown.querySelector('.dh-panel')!.textContent!, /No scan report/);
 });
 
 test('a pre-release scan is labelled and takes the pre-release warnings', async () => {
