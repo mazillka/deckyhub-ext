@@ -12,7 +12,3 @@ updates:
     directory: /extension
     schedule: { interval: weekly }
     target-branch: develop
-    # TypeScript stays on 5.x: ts-loader does not run on TypeScript 7 (AGENTS.md).
-    ignore:
-      - dependency-name: typescript
-        update-types: ["version-update:semver-major"]

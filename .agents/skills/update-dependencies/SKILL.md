@@ -17,7 +17,7 @@ Two places pin versions. Update both together, in one PR, so a release never shi
 1. Branch from `origin/main` (`update-dependencies-<yyyy-mm-dd>`) and open the PR against `main`. Never update on `main` or on a feature branch. Never merge without the user's OK.
 2. Run both checks. If nothing is outdated, stop and say so: don't open an empty PR.
 3. Update. Rules:
-   - TypeScript stays on 5.x: `ts-loader` does not run on TypeScript 7. Say so in the PR if a newer major is held back for this.
+   - `ts-loader` 10 needs TypeScript 7.1.2 or later: check its peer range before a TypeScript major, and update both together.
    - `@types/chrome` follows what the manifest and the code really use; read its changelog on a minor bump too, because its types change often.
    - For an Action, take the SHA the release tag points at (`gh api repos/<owner>/<action>/git/ref/tags/<tag> --jq .object.sha`, following an annotated tag to its commit), never a branch. Keep the `# vX.Y.Z` comment in step with it.
    - Node in the workflows stays on the version the build needs (22 today); raise it only when a dependency requires it.
