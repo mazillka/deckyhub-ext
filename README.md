@@ -87,7 +87,7 @@ Its only permissions are `storage`, access to the registry's files on `raw.githu
 
 ## Development
 
-You need Node.js 22 and npm. CI uses the same version.
+You need Node.js 22.18 or later and npm. CI uses Node 22.
 
 ```bash
 cd extension
