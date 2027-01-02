@@ -45,6 +45,7 @@ jobs:
           cache-dependency-path: extension/package-lock.json
       - run: npm ci
       - run: npm run typecheck
+      - run: npm run lint
       - run: npm test
       - run: npm run ${{ matrix.script }}
       - run: python3 verify-package.py "${{ matrix.browser }}" "${{ matrix.dist }}/deckyhub-security-${{ matrix.browser }}.zip"
