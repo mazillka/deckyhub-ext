@@ -54,11 +54,11 @@ new MutationObserver(() => {
   requestAnimationFrame(() => {
     watching = false;
     const panelLost = rendered && !document.querySelector('.dh-panel') && document.querySelector('main');
-    if (location.href !== lastUrl || panelLost) update();
+    if (location.href !== lastUrl || panelLost) void update();
     else if (waiting && !rendered) {
       if (Date.now() > waiting.until) waiting = null;
       else rendered = render(waiting.data, '', false, waiting.collapsed, waiting.repo);
     }
   });
 }).observe(document.documentElement, { childList: true, subtree: true });
-update();
+void update();
